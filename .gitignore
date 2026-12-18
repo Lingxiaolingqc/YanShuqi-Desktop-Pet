@@ -1,0 +1,15 @@
+/build/
+/.vs/
+/.vscode/
+Thumbs.db
+Desktop.ini
+.DS_Store
+*.user
+*.suo
+*.exe
+*.pdb
+*.log
+*.zip
+*.ini
+.env
+.env.*

@@ -1,0 +1,74 @@
+<div align="center">
+
+# 颜书齐桌宠
+
+《家有大猫》石虎学长 · Yan Shu-Chi from Nekojishi
+
+<img src="previews/outfits.gif" width="384" alt="红衣运动装与放松装的颜书齐并肩待机，眨眼、点脚、轻摆尾巴">
+
+**[下载 Windows 桌宠](https://github.com/Lingxiaolingqc/YanShuqi-Desktop-Pet/releases/download/v1.5.0/YanShuqi-Windows-1.5.zip)**　·　**[下载 Dot 素材](https://github.com/Lingxiaolingqc/YanShuqi-Desktop-Pet/releases/download/v1.5.0/YanShuqi-Dot-PNG.zip)**　·　[全部下载](https://github.com/Lingxiaolingqc/YanShuqi-Desktop-Pet/releases/tag/v1.5.0)
+
+</div>
+
+点一下头，学长会眨眼招手。点上身，他会笑着张开双臂。把他拎到屏幕另一角，两只爪子就自然垂下来。
+
+这是《家有大猫》的非官方同人桌宠。红衣运动装和白短裤放松装各有一整套动画。想用鼠标互动，选 Windows 版。想让学长跟着 ChatGPT 的工作状态做动作，选 Dot 素材。
+
+## 选一个下载
+
+| 用途 | 文件 | 打开方式 |
+| --- | --- | --- |
+| 在 Windows 桌面上互动 | [Windows 独立版 · 10.64 MiB](https://github.com/Lingxiaolingqc/YanShuqi-Desktop-Pet/releases/download/v1.5.0/YanShuqi-Windows-1.5.zip) | 解压，双击 `颜书齐桌宠.exe` |
+| 导入自己的 ChatGPT Dot | [两套透明 PNG · 10.02 MiB](https://github.com/Lingxiaolingqc/YanShuqi-Desktop-Pet/releases/download/v1.5.0/YanShuqi-Dot-PNG.zip) | 解压，选一张对应入口的原图 |
+| 两种都要，或想离线看全套动作 | [完整合包 · 19.94 MiB](https://github.com/Lingxiaolingqc/YanShuqi-Desktop-Pet/releases/download/v1.5.0/YanShuqi-Dot.zip) | 根目录运行 EXE，`上传到Dot` 里有素材和离线预览 |
+
+已有 1.4 版的用户只需更新 Windows 程序。四张 Dot 原图没有变化。下载成品请选上表中的 ZIP，GitHub 自动提供的 Source code 只用于自行编译。
+
+## Windows 桌宠
+
+先退出正在运行的旧版，再解压启动。无需安装，也无需登录 ChatGPT。首次启动默认穿红黑色连帽衫。右键 **切换造型** 可以换成白短裤放松装，正常退出后会记住上次的选择。
+
+右键也可以调整大小、暂停、隐藏或退出。隐藏后单击系统托盘里的头像即可找回。
+
+![两种造型分别演示眨眼招手、张开双臂、伸爪和偏头收脚](previews/clicks.gif)
+
+| 操作 | 学长的反应 |
+| --- | --- |
+| 点头 | 眨眼，抬爪招手 |
+| 点上半身 | 笑着张开双臂，等一会儿再收回 |
+| 点下半身 | 每次各有一半机会伸爪轻挡，或是脸红偏头、悄悄收脚 |
+| 双击 | 起跳，在空中摆出舞蹈姿势 |
+| 按住或拖动 | 拎起、垂爪，松开后落地 |
+
+单击一次只播一遍，图中为循环展示。右键 **来个动作** 可以指定看某个动作，平时点下半身依旧随机。右键 **伸爪方式** 可以在「转腕摇爪」和「轻挡一下」之间切换。
+
+<details>
+<summary>看拎起、悬空和落地的过程</summary>
+
+![两种造型从站立到垂爪悬空，再轻轻落地](previews/pickup.gif)
+
+</details>
+
+## ChatGPT Dot
+
+保留 PNG 原尺寸和透明背景。上传时选一张原图，GIF 和视频仅供预览。
+
+| 入口 | 红衣运动装 | 放松装 |
+| --- | --- | --- |
+| 网页「上传宠物」 · v1，1536 × 1872 | [红衣 v1](dot/red/YanShuqi-v1-web.png) | [放松 v1](dot/relaxed/YanShuqi-Relaxed-v1-web.png) |
+| 支持整张 v2 导入的入口 · 1536 × 2288 | [红衣 v2](dot/red/YanShuqi-v2.png) | [放松 v2](dot/relaxed/YanShuqi-Relaxed-v2.png) |
+
+1. **网页上传**　进入 ChatGPT 的「设置 → 个性化 → 宠物 → 选择宠物 → 上传宠物」，选 `-v1-web.png`。详见 [ChatGPT 宠物说明](https://learn.chatgpt.com/docs/pets)。
+2. **支持 v2 导入的对话**　附上 `-v2.png`，可以说「请把这张精灵图原样导入为新宠物，保留动画和 16 向视线。」确认创建成功后，在 [Dot 资料页](https://help.openai.com/zh-hans-cn/articles/20001530-getting-started-with-your-dot) 选择可用宠物。若入口只接受 1536 × 1872，请改用 v1。
+
+两版都有 9 组动作、57 帧。v2 另有静止格和 16 向视线。四张 PNG 均已通过文件预检，未在其他账号实测导入。可用入口与动作触发由客户端决定，分区点击、拎起和换装菜单仅在 Windows 版中提供。
+
+![红衣和放松装同步演示九组基础动作与十六向视线](previews/actions.gif)
+
+## 安全与隐私
+
+- Windows 程序离线运行，不读取聊天内容，不设置开机启动。位置、大小和造型等偏好保存在 `%LOCALAPPDATA%\YanShuqiPet\settings.ini`。
+- EXE 未做代码签名。可用 [SHA256SUMS.txt](https://github.com/Lingxiaolingqc/YanShuqi-Desktop-Pet/releases/download/v1.5.0/SHA256SUMS.txt) 核对压缩包。遇到安全警报请先停用，保留系统防护。
+- 想自行编译或运行测试，请看 [构建说明](src/README.md)。
+
+[更新记录](CHANGELOG.md)　·　[角色与素材说明](NOTICE.md)　·　[反馈问题](https://github.com/Lingxiaolingqc/YanShuqi-Desktop-Pet/issues)
