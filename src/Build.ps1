@@ -1,4 +1,4 @@
-﻿# Build offline, exclusively from the listed .cs and six unmodified PNG resources.
+﻿# Build offline, exclusively from the listed .cs and eight unmodified PNG resources.
 # Paths are relative to this checkout. No network, admin rights or NuGet feeds required.
 param([switch]$TestsOnly)
 Set-StrictMode -Version 2
@@ -30,13 +30,16 @@ if($TestsOnly) {
     $assets=[ordered]@{
       'red.png'='dot\red\YanShuqi-v2.png'
       'relaxed.png'='dot\relaxed\YanShuqi-Relaxed-v2.png'
+      'shihu.png'='dot\shihu\YanShuqi-Shihu-v2.png'
       'pickup-red.png'='src\assets\pickup-red.png'
       'pickup-relaxed.png'='src\assets\pickup-relaxed.png'
+      'pickup-shihu.png'='src\assets\pickup-shihu.png'
       'clicks.png'='src\assets\clicks.png'
       'transfer.png'='src\assets\transfer.png'
     }
     foreach($name in $assets.Keys) {
         $file=Join-Path $root $assets[$name]
+        if(-not (Test-Path -LiteralPath $file -PathType Leaf)){ throw "Missing $name. Check the source archive." }
         $base+="/resource:$file,$name"
     }
     & $csc @base /target:winexe "/win32manifest:$manifest" "/win32icon:$icon" "/out:$out" @sources

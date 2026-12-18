@@ -1,0 +1,3 @@
+cf350a885ea2d9242d3e0f638bcb28009f2c6d3a80b831d382bc5b3db13b85cf  YanShuqi-Windows-1.6.zip
+e002c3b096f8f640febaccd31f84d81fd0b2278c749a482536454ca34174b58b  YanShuqi-Dot-PNG.zip
+3a374ef72dc5c0d62e8cf65891387ad124fcb74ecdaa5716de96f93624afd175  YanShuqi-Dot.zip

@@ -12,17 +12,17 @@ namespace Shuqi {
             if(action!=null) item.Click+=delegate {action();};
             items.Add(item);return item;
         }
-        private Image Thumb(int row,int col,bool relaxed) {
-            var image=new Image {Source=Pet.Sprites.Frame(new Pose(row,col),relaxed),Width=27,Height=29};
+        private Image Thumb(int row,int col,Costume suit) {
+            var image=new Image {Source=Pet.Sprites.Frame(new Pose(row,col),suit),Width=27,Height=29};
             RenderOptions.SetBitmapScalingMode(image,BitmapScalingMode.HighQuality);
             return image;
         }
         private void UpdateIcons() {
             for(int i=0;i<actions.Length;i++)
-                if(actions[i]!=null) actions[i].Icon=Thumb(i,previews[i],Pet.Config.Relaxed);
+                if(actions[i]!=null) actions[i].Icon=Thumb(i,previews[i],Pet.Config.Suit);
         }
-        private void Outfit(bool alternate) {
-            Pet.Config.Relaxed=alternate;
+        private void Outfit(Costume alternate) {
+            Pet.Config.Suit=alternate;
             UpdateIcons();
             Icon=Pet.Sprites.Frame(new Pose(0,0),alternate);
             Pet.Paint(CanvasPet,dpi);
@@ -43,9 +43,13 @@ namespace Shuqi {
             roots.Add(new Separator());
             Options o=Pet.Config;
             var suits=Add(roots,"outfits","切换造型",null);
-            var red=Add(suits.Items,"red","红衣运动装",delegate { Outfit(false); });
-            var relaxed=Add(suits.Items,"relaxed","放松装 · 白短裤",delegate { Outfit(true); });
-            red.Icon=Thumb(0,0,false);relaxed.Icon=Thumb(0,0,true);
+            var choices=new MenuItem[Costume.All.Length];
+            foreach(var entry in Costume.All) {
+                Costume suit=entry;
+                var option=Add(suits.Items,suit.Key,suit.Title,delegate { Outfit(suit); });
+                option.Icon=Thumb(0,0,suit);
+                choices[suit.Index]=option;
+            }
             var play=Add(roots,"actions","来个动作",null);
             string[] titles={"张开双臂等你抱","脸红 · 伸爪挡一下","脸红 · 偏头收脚"};
             for(int i=0;i<titles.Length;i++) {
@@ -90,9 +94,9 @@ namespace Shuqi {
             exit.Foreground=title.Foreground;
             ContextMenu.Opened+=delegate {
                 menu=true;Schedule();
-                title.Text="颜书齐  ·  "+(o.Relaxed?"放松装":"红衣运动装");
+                title.Text="颜书齐  ·  "+o.Suit.Title;
                 for(int i=0;i<sizes.Length;i++) sizes[i].IsChecked=Options.Available[i]==o.Zoom;
-                red.IsChecked=!o.Relaxed;relaxed.IsChecked=o.Relaxed;
+                foreach(var suit in Costume.All) choices[suit.Index].IsChecked=(o.Suit==suit);
                 shake.IsChecked=!o.Gentle;gentle.IsChecked=o.Gentle;
                 look.IsChecked=o.Follow;perform.IsChecked=o.Perform;wander.IsChecked=o.Wander;
                 wander.IsEnabled=o.Perform;pin.IsChecked=o.Top;

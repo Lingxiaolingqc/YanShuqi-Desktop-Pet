@@ -127,12 +127,37 @@ internal static class Tests {
         string file=Path.GetFullPath("options-test.ini");
         File.WriteAllText(file,"place=0,2147483647\nsize=-10\nrelaxed=junk\nother=0");
         var clean=Options.Read(file);
-        Check(clean.Zoom==100 && clean.Top && !clean.Relaxed && !clean.Location.HasValue,"defensive parse");
+        Check(clean.Zoom==100 && clean.Top && clean.Suit==Costume.Red && !clean.Location.HasValue,"defensive parse");
         clean.Location=new Point(-70,940);clean.Zoom=125;clean.Follow=false;
-        clean.Wander=false;clean.Top=false;clean.Relaxed=true;clean.Gentle=true;
+        clean.Wander=false;clean.Top=false;clean.Suit=Costume.Relaxed;clean.Gentle=true;
         clean.Write(file);
         var saved=Options.Read(file);
-        Check(saved.Zoom==125 && saved.Location==clean.Location && saved.Relaxed && !saved.Top && !saved.Wander && !saved.Follow && saved.Perform && saved.Gentle,"settings roundtrip");
+        Check(saved.Zoom==125 && saved.Location==clean.Location && saved.Suit==Costume.Relaxed && !saved.Top && !saved.Wander && !saved.Follow && saved.Perform && saved.Gentle,"settings roundtrip");
+        Check(new Options().Suit==Costume.Red,"clean install uses red");
+        File.WriteAllText(file,"size=150\nrelaxed=1\nplace=-75,431\nfollow=0\ngentle=1");
+        var legacy=Options.Read(file);
+        Check(legacy.Suit==Costume.Relaxed && legacy.Zoom==150 && legacy.Location==new Point(-75,431)
+              && !legacy.Follow && legacy.Gentle,"1.5 white upgrade");
+        legacy.Write(file);
+        Check(Options.Read(file).Suit==Costume.Relaxed,"keep white after upgrade");
+        File.WriteAllText(file,"relaxed=0\n");
+        Check(Options.Read(file).Suit==Costume.Red,"1.5 red upgrade");
+        File.WriteAllText(file,"outfit=shihu\nrelaxed=0\n");
+        Check(Options.Read(file).Suit==Costume.Shihu,"modern key first");
+        File.WriteAllText(file,"relaxed=1\noutfit=red\n");
+        Check(Options.Read(file).Suit==Costume.Red,"modern key last");
+        File.WriteAllText(file,"relaxed=1\noutfit=other\n");
+        Check(Options.Read(file).Suit==Costume.Relaxed,"unknown key fallback");
+        File.WriteAllText(file,"outfit=other\n");
+        Check(Options.Read(file).Suit==Costume.Red,"unknown key default");
+        foreach(var suit in Costume.All) {
+            legacy.Suit=suit;
+            legacy.Write(file);
+            Check(Options.Read(file).Suit==suit && File.ReadAllText(file).Contains("outfit="+suit.Key),"suit persistence");
+        }
+        File.WriteAllText(file,"outfit=shihu\n"+new string('x',4100));
+        Check(Options.Read(file).Suit==Costume.Red,"oversized settings");
+        Console.WriteLine("Settings: defaults, 1.5 upgrade, ordering, invalid keys and all suits passed");
     }
 
     private static MenuItem Find(ItemCollection items,string id) {
@@ -155,16 +180,34 @@ internal static class Tests {
         Check(!w.IsVisible && w.AllowsTransparency && w.WindowStyle==System.Windows.WindowStyle.None,"transparent WPF host");
         w.Pet.Place(home,desk,1,0,false);
         w.Pet.Update(0,grip);
+        Check(w.Pet.Config.Suit==Costume.Red,"default red host");
+        var menu=Find(w.ContextMenu.Items,"outfits");
+        using(var tray=w.TrayOutfits()) {
+            Check(Costume.All.Length==3 && menu.Items.Count==3 && tray.DropDownItems.Count==3,"three choices");
+            foreach(var suit in Costume.All) {
+                var item=Find(menu.Items,suit.Key);
+                Check((string)item.Header==suit.Title && item.Icon!=null,"outfit title and thumbnail");
+                Check(tray.DropDownItems[suit.Index].Text==suit.Title,"matching tray entry");
+            }
+        }
         foreach(int row in new int[]{0,1,2,3,4,5,6,7,8,Motion.HugRow,Motion.StopRow,Motion.AvertRow}) {
             Invoke(w,"action"+row);
             Check(w.Pet.Current.Equals(new Pose(row,0)),"action from red menu");
             var image=((System.Windows.Controls.Image)Find(w.ContextMenu.Items,"action"+row).Icon).Source;
-            Invoke(w,"relaxed");
-            Check(w.Pet.Config.Relaxed && w.Pet.Current.Equals(new Pose(row,0)),"same pose in white");
-            Check(image!=((System.Windows.Controls.Image)Find(w.ContextMenu.Items,"action"+row).Icon).Source,"thumbnail changed");
-            Invoke(w,"action"+row);
-            Check(w.Pet.Current.Equals(new Pose(row,0)) && w.Pet.Config.Relaxed,"action from relaxed menu");
-            Invoke(w,"red");Check(!w.Pet.Config.Relaxed && w.Pet.Current.Row==row,"same pose in red");
+            foreach(var suit in new Costume[]{Costume.Relaxed,Costume.Shihu,Costume.Red}) {
+                var previous=w.Pet.Displayed;
+                var original=w.Pet.Animator.Position;
+                Invoke(w,suit.Key);
+                Check(w.Pet.Config.Suit==suit && w.Pet.Current.Equals(new Pose(row,0)) &&
+                    w.Pet.Displayed.Equals(previous) && original==w.Pet.Animator.Position,"same pose and location "+suit.Key);
+                var thumb=((System.Windows.Controls.Image)Find(w.ContextMenu.Items,"action"+row).Icon).Source;
+                Check(image!=thumb,"thumbnail changed");
+                image=thumb;
+                if(suit!=Costume.Red) {
+                    Invoke(w,"action"+row);
+                    Check(w.Pet.Current.Equals(new Pose(row,0)) && w.Pet.Config.Suit==suit,"action from "+suit.Key+" menu");
+                }
+            }
         }
         foreach(int z in Options.Available) {
             Invoke(w,"zoom"+z);
@@ -182,16 +225,16 @@ internal static class Tests {
         Check(!w.Pet.Paused && w.Topmost && w.Pet.Animator.Perform && w.Pet.Animator.Wander && !w.Pet.Animator.Follow,"menu pairs");
         Check(Find(w.ContextMenu.Items,"rest")!=null,"rest available");
         Invoke(w,"exit");
-        Console.WriteLine("WPF menu: two outfits, 24 action commands, thumbnails, six sizes, controls and exit passed");
+        Console.WriteLine("WPF menu: three outfits, 36 action commands, thumbnails, six sizes, controls and exit passed");
     }
-    private static void HostTests(bool relaxed) {
+    private static void HostTests(Costume suit) {
         // Exercise the real WPF host and its transparent window with no Show,
         // no tray activation, no saved settings and no changes to OS input.
-        var host=new PetWindow(art,new Options{Relaxed=relaxed,Location=home,Follow=false,Perform=false});
+        var host=new PetWindow(art,new Options{Suit=suit,Location=home,Follow=false,Perform=false});
         var handle=new System.Windows.Interop.WindowInteropHelper(host).EnsureHandle();
         Check(handle!=IntPtr.Zero && !host.IsVisible,"nonvisible WPF host");
         var pet=host.Pet;
-        Check(pet.Displayed.Row==3 && pet.Config.Relaxed==relaxed,"initial greeting");
+        Check(pet.Displayed.Row==3 && pet.Config.Suit==suit,"initial greeting");
         Check(host.Width>0 && host.Height>0 && pet.Animator.Area.Contains(new Rectangle(pet.Animator.Position,pet.Animator.Size)),"in bounds");
         var elapsed=Stopwatch.StartNew();
         var timer=new DispatcherTimer {Interval=TimeSpan.FromMilliseconds(19)};
@@ -217,8 +260,8 @@ internal static class Tests {
                 }
             } else if(phase==2 && now-t>=160) {
                 Invoke(host,"pause"); Check(!pet.Paused,"resume");
-                Invoke(host,relaxed?"red":"relaxed");
-                Check(pet.Config.Relaxed!=relaxed,"outfit on native host");
+                Invoke(host,Costume.All[(suit.Index+1)%Costume.All.Length].Key);
+                Check(pet.Config.Suit!=suit,"outfit on native host");
                 Invoke(host,"zoom125"); Check(pet.Config.Zoom==125 && host.Width>230,"host resize");
                 Invoke(host,"reset");
                 Check(pet.Animator.Area.Contains(new Rectangle(pet.Animator.Position,pet.Animator.Size)),"native restore");
@@ -227,10 +270,10 @@ internal static class Tests {
         };
         timer.Start(); Dispatcher.PushFrame(stage);
         host.Close();
-        Console.WriteLine("Host {0}: {1} wave, {2} blush, controls, {3} ms",relaxed?"relaxed":"red",hello.Count,blush.Count,elapsed.ElapsedMilliseconds);
+        Console.WriteLine("Host {0}: {1} wave, {2} blush, controls, {3} ms",suit.Key,hello.Count,blush.Count,elapsed.ElapsedMilliseconds);
     }
-    private static Companion Prepare(bool relaxed,int zoom) {
-        var pet=new Companion(art,new Options{Relaxed=relaxed,Zoom=zoom,Follow=false,Perform=false});
+    private static Companion Prepare(Costume suit,int zoom) {
+        var pet=new Companion(art,new Options{Suit=suit,Zoom=zoom,Follow=false,Perform=false});
         pet.Place(home,desk,1,0,false);pet.Update(0,grip);
         return pet;
     }
@@ -239,8 +282,8 @@ internal static class Tests {
         pet.Move(current,desk,now);
         Check(pet.Animator.Position==new Point(home.X+x,home.Y+y),"follow pointer");
     }
-    private static void Interaction(bool relaxed,int zoom) {
-        var pet=Prepare(relaxed,zoom);
+    private static void Interaction(Costume suit,int zoom) {
+        var pet=Prepare(suit,zoom);
         var dim=pet.Animator.Size;
         pet.Press(grip,1,0);
         pet.Move(new Point(grip.X+2,grip.Y+1),desk,8);
@@ -250,12 +293,12 @@ internal static class Tests {
         for(int t=0;t<350;t+=10) {
             Placed(pet,t%80,-t%50,t+280);
             Check(pet.Animator.Size==dim && pet.Config.Zoom==zoom,"size unchanged");
-            Check(pet.Config.Relaxed==relaxed,"unchanged outfit");
+            Check(pet.Config.Suit==suit,"unchanged outfit");
         }
         pet.Release(635,false);pet.Update(785,grip);
         Check(!pet.Dragging && !pet.Lowering && pet.Displayed.Row==0,"drop");
         for(int t=0;t<150;t+=3) {
-            var q=Prepare(relaxed,zoom);
+            var q=Prepare(suit,zoom);
             q.Press(grip,1,0);
             Placed(q,-19,-11,1);
             Placed(q,-21,-17,t+1);
@@ -266,7 +309,7 @@ internal static class Tests {
         }
         foreach(int time in new int[]{322,500,920,1040,1140,1890}) {
             for(int dt=0;dt<Motion.SettleMs;dt+=7) {
-                var q=Prepare(relaxed,zoom);
+                var q=Prepare(suit,zoom);
                 q.Press(grip,1,0);Placed(q,18,21,0);q.Update(time,grip);
                 q.Release(time,false);q.Update(time+dt,grip);
                 Pose pose=q.Displayed; int y=q.OffsetY;
@@ -278,7 +321,7 @@ internal static class Tests {
                 Check(q.Displayed.Row==0 && q.OffsetY==0,"lost capture landing");
             }
         }
-        var back=Prepare(relaxed,zoom);
+        var back=Prepare(suit,zoom);
         var head=new Point(home.X+dim.Width/2,home.Y+dim.Height/4);
         var chest=new Point(home.X+dim.Width/2,home.Y+dim.Height*2/3);
         back.Press(head,1,0); back.Release(2,false); back.Update(2,grip);Check(back.Current.Row==3,"wave");
@@ -289,10 +332,10 @@ internal static class Tests {
         back.Release(13,false);back.Update(13,grip);Check(back.Paused && back.Displayed.Row==0,"paused release");
         for(int row=0;row<=Motion.LastRow;row++) for(int col=0;col<Art.Count(row);col++) {
             var from=new Pose(row,col); int y;
-            var now=art.Transition(new Pose(11,0),from,relaxed,1,dim.Height,out y);
+            var now=art.Transition(new Pose(11,0),from,suit,1,dim.Height,out y);
             if(row==0 || row==9 ||row==10) Check(now.Equals(from) && y==0,"initial registration idle or gaze");
             for(int t=0;t<=150;t++) {
-                now=art.Transition(new Pose(11,0),from,relaxed,Motion.GroundFraction(t,false),dim.Height,out y);
+                now=art.Transition(new Pose(11,0),from,suit,Motion.GroundFraction(t,false),dim.Height,out y);
                 Check(Math.Abs(y)<dim.Height/8,"keep margins");
                 if(t==150) Check(now.Row==11 && y==0,"reach dangling pose");
             }
@@ -304,12 +347,12 @@ internal static class Tests {
         board.WritePixels(new System.Windows.Int32Rect(c*w,r*h,w,h),data,4*w,0);
     }
     private static WriteableBitmap Board(int w,int h) {return new WriteableBitmap(w,h,96,96,Colors.Pbgra32,null);}
-    private static void Save(WriteableBitmap b,string path) {
+    private static void Save(BitmapSource b,string path) {
         var png=new PngBitmapEncoder();png.Frames.Add(BitmapFrame.Create(b));
         using(var s=File.Create(path)) png.Save(s);
     }
-    private static void ClickTests(bool relaxed) {
-        string tag=relaxed?"relaxed":"red";
+    private static void ClickTests(Costume suit) {
+        string tag=suit.Key;
         var capture=Board(Art.ClickColumns*Art.W,4*Art.H);
         var canvas=new PetImage();
         int stop=0,away=0,dimensions=0;
@@ -318,8 +361,8 @@ internal static class Tests {
         int[] sequence={0,1,2,3,4,10,11,12,13,12,11,10,13,12,6,7,8,9};
         foreach(int zoom in Options.Available) foreach(double dpi in new double[]{1,1.25,1.5,1.75,2,2.5,3}) {
             ++dimensions;
-            var opts=new Options{Relaxed=relaxed,Zoom=zoom,Follow=false,Perform=true};
-            var pet=new Companion(art,opts,new Random(7060+dimensions+(relaxed?500:0)));
+            var opts=new Options{Suit=suit,Zoom=zoom,Follow=false,Perform=true};
+            var pet=new Companion(art,opts,new Random(7060+dimensions+suit.Index*500));
             var screen=new Rectangle(-2496,-1200,2496,1440);
             pet.Place(new Point(-2200,-1060),screen,dpi,0,false);
             Point initial=pet.Animator.Position;
@@ -355,10 +398,10 @@ internal static class Tests {
                     if(snap) {
                         pet.Paint(canvas,1);
                         Put(capture,canvas.Snapshot(Art.W,Art.H),expected.Col,expected.Row-Motion.HugRow);
-                        pet.Config.Relaxed=!relaxed;
+                        pet.Config.Suit=Costume.All[(suit.Index+1)%Costume.All.Length];
                         pet.Paint(canvas,1);
                         Check(pet.Displayed.Equals(expected),"same frame on live outfit switch");
-                        pet.Config.Relaxed=relaxed;
+                        pet.Config.Suit=suit;
                     }
                     now+=hold;
                     pet.Update(now-1,tap);
@@ -398,19 +441,21 @@ internal static class Tests {
         Save(capture,tag+"-clicks-native.png");
         Console.WriteLine("Clicks {0}: {1} scales, {2} stop, {3} avert, single pass, exact boundaries",tag,dimensions,stop,away);
     }
-    private static void ReadBack(bool relaxed) {
-        string tag=relaxed?"relaxed":"red";
+    private static void ReadBack(Costume suit) {
+        string tag=suit.Key;
         var view=new PetImage();
         var sheet=Board(8*192,11*208);
         var held=Board(6*192,208);
+        view.Display(art.Frame(new Pose(Motion.TransferRow,0),suit),0);
+        Save(view.Snapshot(192,208),tag+"-transfer-native.png");
         for(int row=0;row<=11;row++)for(int i=0;i<Art.Count(row);i++) {
-            view.Display(art.Frame(new Pose(row,i),relaxed),0);
+            view.Display(art.Frame(new Pose(row,i),suit),0);
             var actual=view.Snapshot(192,208);
             if(row==11) Put(held,actual,i,0);
             else Put(sheet,actual,i,row);
         }
         Save(sheet,tag+"-native.png");Save(held,tag+"-pickup-native.png");
-        var pet=Prepare(relaxed,100);
+        var pet=Prepare(suit,100);
         pet.Press(grip,1,0); Placed(pet,-18,0,0);
         var motion=Board(192*11,208*2);
         for(int way=0;way<2;way++) {
@@ -423,27 +468,27 @@ internal static class Tests {
         }
         Save(motion,tag+"-transition.png");
         foreach(int z in Options.Available) {
-            Interaction(relaxed,z);
+            Interaction(suit,z);
             Size sz=Companion.Dimensions(desk,z,1);
             var scaled=Board(sz.Width*8,sz.Height);
             for(int i=0;i<8;i++) {
                 Pose pose=i==0?new Pose(0,0):i==1?new Pose(12,0):new Pose(11,i-2);
-                view.Display(art.Frame(pose,relaxed),0);
+                view.Display(art.Frame(pose,suit),0);
                 Put(scaled,view.Snapshot(sz.Width,sz.Height),i,0);
             }
             Save(scaled,tag+"-zoom"+z+".png");
         }
         Console.WriteLine("Quick pickup {0}: early drop, two regrabs and landing passed",tag);
     }
-    private static void Live(bool relaxed) {
-        string tag=relaxed?"relaxed":"red";
-        var pet=Prepare(relaxed,100);
+    private static void Live(Costume suit) {
+        string tag=suit.Key;
+        var pet=Prepare(suit,100);
         var timer=new DispatcherTimer {Interval=TimeSpan.FromMilliseconds(16)};
         var view=new PetImage();
         var elapsed=Stopwatch.StartNew();
         var frame=new DispatcherFrame();
         pet.Press(grip,1,0);
-        if(!relaxed) Placed(pet,-10,0,0);
+        if(suit!=Costume.Relaxed) Placed(pet,-10,0,0);
         var seen=new HashSet<int>();
         int moves=0,low=0,bridges=0;
         long release=-1;
@@ -451,7 +496,7 @@ internal static class Tests {
             long t=elapsed.ElapsedMilliseconds;
             Check(t<6500,"live timeout");
             if(release<0) {
-                if(!relaxed || t>650) {
+                if(suit!=Costume.Relaxed || t>650) {
                     Placed(pet,-80+(int)(70*Math.Cos(.008*t)),-30+(int)(15*Math.Sin(.009*t)),t);
                     moves++;
                 } else pet.Update(t,grip);
@@ -482,13 +527,26 @@ internal static class Tests {
         try {
             Console.OutputEncoding=new UTF8Encoding(false);
             var assembly=typeof(Art).Assembly;
-            Check(assembly.GetName().Version.ToString()=="1.5.0.0","release version");
+            Check(assembly.GetName().Version.ToString()=="1.6.0.0","release version");
             var app=new System.Windows.Application { ShutdownMode=System.Windows.ShutdownMode.OnExplicitShutdown };
             art=new Art();
+            int poses=0;
+            for(int row=0;row<=Motion.LastRow;row++) for(int i=0;i<Art.Count(row);i++) {
+                var pose=new Pose(row,i);
+                var fingerprints=new HashSet<string>();
+                foreach(var suit in Costume.All) {
+                    var bytes=new byte[Art.W*Art.H*4];
+                    art.Frame(pose,suit).CopyPixels(bytes,4*Art.W,0);
+                    Check(fingerprints.Add(Hash(new MemoryStream(bytes))),"distinct costume sprite "+row+"/"+i);
+                    poses++;
+                }
+            }
+            Check(poses==330,"all three sets");
+            Console.WriteLine("Artwork: {0} rendered cells, no cross-costume substitutions",poses);
             MathTests(); SettingsTests(); MenuTests();
             Check(Program.CheckDrawings(art)==0,"all WPF drawings");
-            foreach(bool v in new bool[]{false,true}) {HostTests(v);ReadBack(v);ClickTests(v);Live(v);}
-            foreach(string name in new string[]{"red","relaxed","pickup-red","pickup-relaxed","transfer","clicks"})
+            foreach(var v in Costume.All) {HostTests(v);ReadBack(v);ClickTests(v);Live(v);}
+            foreach(string name in new string[]{"red","relaxed","shihu","pickup-red","pickup-relaxed","pickup-shihu","transfer","clicks"})
                 Console.WriteLine("Embedded {0}: {1}",name.Replace("pickup-","pickup "),Hash(assembly.GetManifestResourceStream(name+".png")));
             Console.WriteLine("WPF checks: {0} passed; SHA256 {1}",checks,HashFile(assembly.Location));
             app.Shutdown();return 0;

@@ -9,9 +9,9 @@ namespace Shuqi {
     internal sealed class Art {
         internal const int W=192,H=208;
         internal const int ClickColumns=10;
-        private readonly BitmapSource[,,] frames=new BitmapSource[2,Motion.LastRow+1,ClickColumns];
-        private readonly int[,,] tops=new int[2,Motion.LastRow+1,ClickColumns];
-        private readonly int[,] footGaps=new int[2,6];
+        private readonly BitmapSource[,,] frames=new BitmapSource[Costume.All.Length,Motion.LastRow+1,ClickColumns];
+        private readonly int[,,] tops=new int[Costume.All.Length,Motion.LastRow+1,ClickColumns];
+        private readonly int[,] footGaps=new int[Costume.All.Length,6];
         internal static int Count(int row) {
             if(row==Motion.WristRow) return 4;
             if(row>=Motion.HugRow) return Motion.Timing(row).Length;
@@ -50,11 +50,12 @@ namespace Shuqi {
             }
         }
         internal Art() {
-            var mid=Sheet("transfer.png",2*W,H);
-            var clicks=Sheet("clicks.png",ClickColumns*W,2*Motion.ReactionTimes.Length*H);
+            var mid=Sheet("transfer.png",Costume.All.Length*W,H);
+            var clicks=Sheet("clicks.png",ClickColumns*W,Costume.All.Length*Motion.ReactionTimes.Length*H);
             byte[] bytes=new byte[4*W*H];
-            for(int v=0;v<2;v++) {
-                string kind=v==0?"red":"relaxed";
+            foreach(var suit in Costume.All) {
+                int v=suit.Index;
+                string kind=suit.Key;
                 var main=Sheet(kind+".png",8*W,11*H);
                 var held=Sheet("pickup-"+kind+".png",6*W,H);
                 for(int row=0;row<=Motion.LastRow;row++) for(int col=0;col<Count(row);col++) {
@@ -83,11 +84,11 @@ namespace Shuqi {
                 }
             }
         }
-        internal BitmapSource Frame(Pose pose,bool relaxed) { return frames[relaxed?1:0,pose.Row,pose.Col]; }
-        internal Pose Transition(Pose pose,Pose origin,bool relaxed,double ground,int height,out int offset) {
+        internal BitmapSource Frame(Pose pose,Costume suit) { return frames[suit.Index,pose.Row,pose.Col]; }
+        internal Pose Transition(Pose pose,Pose origin,Costume suit,double ground,int height,out int offset) {
             offset=0;
             if(pose.Row!=Motion.PickupRow || ground<=0) return pose;
-            int v=relaxed?1:0;
+            int v=suit.Index;
             if(origin.Row!=0 && origin.Row!=9 && origin.Row!=10) {
                 offset=(int)Math.Round(ground*footGaps[v,pose.Col]*height/H);
                 return pose;

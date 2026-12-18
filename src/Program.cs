@@ -6,8 +6,8 @@ using System.Windows;
 [assembly:AssemblyTitle("颜书齐桌宠")]
 [assembly:AssemblyProduct("颜书齐桌宠")]
 [assembly:AssemblyDescription("石虎学长 · 非官方同人桌宠 · 本地 WPF 版")]
-[assembly:AssemblyVersion("1.5.0.0")]
-[assembly:AssemblyFileVersion("1.5.0.0")]
+[assembly:AssemblyVersion("1.6.0.0")]
+[assembly:AssemblyFileVersion("1.6.0.0")]
 [assembly:InternalsVisibleTo("YanShuqi.WpfTests")]
 namespace Shuqi {
     internal static class Program {
@@ -37,9 +37,9 @@ namespace Shuqi {
             var view=new PetImage();
             int total=0;
             var data=new byte[Art.W*Art.H*4];
-            for(int v=0;v<2;v++) for(int row=0;row<=Motion.LastRow;row++) {
+            foreach(var suit in Costume.All) for(int row=0;row<=Motion.LastRow;row++) {
                 for(int col=0;col<Art.Count(row);col++) {
-                    view.Display(art.Frame(new Pose(row,col),v==1),0);
+                    view.Display(art.Frame(new Pose(row,col),suit),0);
                     var image=view.Snapshot(Art.W,Art.H);
                     image.CopyPixels(data,4*Art.W,0);
                     int used=0;
@@ -48,7 +48,7 @@ namespace Shuqi {
                     total++;
                 }
             }
-            return total==220?0:4;
+            return total==Costume.All.Length*110?0:4;
         }
     }
 }

@@ -21,7 +21,7 @@ namespace Shuqi {
         internal PetWindow(Art art,Options options) {
             Pet=new Companion(art,options);
             Title="颜书齐桌宠";
-            Icon=art.Frame(new Pose(0,0),options.Relaxed);
+            Icon=art.Frame(new Pose(0,0),options.Suit);
             WindowStyle=WindowStyle.None;
             AllowsTransparency=true;
             Background=Brushes.Transparent;
@@ -119,12 +119,26 @@ namespace Shuqi {
         protected override void OnLostMouseCapture(MouseEventArgs e) {
             base.OnLostMouseCapture(e); EndPress(true);
         }
+        internal Forms.ToolStripMenuItem TrayOutfits() {
+            var suits=new Forms.ToolStripMenuItem("切换造型");
+            foreach(var entry in Costume.All) {
+                Costume suit=entry;
+                var option=new Forms.ToolStripMenuItem(suit.Title);
+                option.Click+=delegate { Outfit(suit);ShowPet(); };
+                suits.DropDownItems.Add(option);
+            }
+            suits.DropDownOpening+=delegate {
+                foreach(var suit in Costume.All)
+                    ((Forms.ToolStripMenuItem)suits.DropDownItems[suit.Index]).Checked=(Pet.Config.Suit==suit);
+            };
+            return suits;
+        }
         private void SetupTray() {
             trayImage=D.Icon.ExtractAssociatedIcon(typeof(PetWindow).Assembly.Location);
             if(trayImage==null) { ShowInTaskbar=true; return; }
             var items=new Forms.ContextMenuStrip();
             items.Items.Add("显示桌宠",null,delegate { ShowPet(); });
-            items.Items.Add("切换造型",null,delegate { Outfit(!Pet.Config.Relaxed);ShowPet(); });
+            items.Items.Add(TrayOutfits());
             items.Items.Add("回到主屏右下角",null,delegate { Place(null,false);ShowPet(); });
             items.Items.Add(new Forms.ToolStripSeparator());
             items.Items.Add("退出桌宠",null,delegate { Close(); });

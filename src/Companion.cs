@@ -101,11 +101,11 @@ namespace Shuqi {
             }
             displayedGround=ground;
             int offset;
-            Displayed=Sprites.Transition(Current,origin,Config.Relaxed,ground,Animator.Size.Height,out offset);
+            Displayed=Sprites.Transition(Current,origin,Config.Suit,ground,Animator.Size.Height,out offset);
             OffsetY=offset;
         }
         internal void Paint(PetImage canvas,double dpi) {
-            canvas.Display(Sprites.Frame(Displayed,Config.Relaxed),OffsetY/dpi);
+            canvas.Display(Sprites.Frame(Displayed,Config.Suit),OffsetY/dpi);
         }
     }
 }
